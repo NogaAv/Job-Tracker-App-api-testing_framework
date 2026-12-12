@@ -1,3 +1,9 @@
+"""HTTP API client helpers for Job Tracker API tests.
+
+Provides URL construction, status verification, authentication, and convenience
+methods for GET, POST, PATCH, and DELETE requests.
+"""
+
 import requests
 import logging
 
@@ -7,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 def verify_status_code(endpoint, response, expected_status_code):
+    """Verify that a response has the expected HTTP status code."""
     if response.status_code != expected_status_code:
         logger.warning(
             "Unexpected status for %s: expected %s, got %s, Response content, %s",
@@ -14,59 +21,95 @@ def verify_status_code(endpoint, response, expected_status_code):
     else:
         logger.debug("Status code verified for %s: %s", endpoint, response.status_code)
 
-    assert response.status_code == expected_status_code, f"GET Failed to return expected status code: {expected_status_code}, instead returned status code: {response.status_code}"
+    assert response.status_code == expected_status_code, \
+        f"GET Failed to return expected status code: {expected_status_code}, \
+        instead returned status code: {response.status_code}. URL: {endpoint}, Response: {response.content}"
 
 
 def build_url(endpoint):
+    """Build a full API URL from a relative endpoint."""
     return f"{BASE_URL}/{endpoint}"
 
 
 
 class APIClient:
+    """Send API requests and optionally authenticate before use."""
 
     def __init__(self, authenticated=True, email=DEFAULT_USER_EMAIL, password=DEFAULT_USER_PASSWORD):
         self.headers = {}
         self.authenticated = authenticated
 
         if authenticated:
+            logger.info("Initializing authenticated API client for %s", email)
             access_token = self.login(email, password)
             self.headers["Authorization"] = f"Bearer {access_token}"
+        else:
+            logger.info("Initializing unauthenticated API client")
 
-    def login(self, email, password):
+    def login(self, email, password, endpoint="/api/v1/auth/login"):
+        """Authenticate with the API and return the access token."""
+        logger.debug("Attempting login at %s as %s", endpoint, email)
         payload = {
             "email": email,
             "password": password
         }
-        endpoint = build_url("/api/v1/auth/login")
-        response = self.post_json(endpoint, payload, expected_status_code=200)
+        url = build_url(endpoint)
+        response = self.post_json(url, payload, expected_status_code=200)
         return response["access_token"]
 
-# get
-    #Syntax: requests.get(url, params={key: value}, args)
     def get(self, endpoint, params=None, headers=None, expected_status_code=200):
-        response = requests.get(url=endpoint, params=params, headers=headers)
+        """Send a GET request and return the response object."""
+        headers = self.build_headers(headers)
+        url = build_url(endpoint)
+        logger.debug("GET %s , expecting status code: %s", url, expected_status_code)
+        response = requests.get(url=url, params=params, headers=headers)
+        logger.info("GET %s , returned status code: %s", url, response.status_code)
         verify_status_code(endpoint, response, expected_status_code)
         return response
 
     def get_json(self, endpoint, params=None, headers=None, expected_status_code=200):
+        """Send a GET request and return the decoded JSON response."""
         return self.get(endpoint, params, headers, expected_status_code).json()
 
-# post
     def post(self, endpoint, payload, headers=None, expected_status_code=201):
+        """Send a JSON POST request and return the response object."""
         url = build_url(endpoint)
         headers = self.build_headers(headers)
+        logger.debug("POST %s , expecting status code: %s", url, expected_status_code)
         response = requests.post(url=url, json=payload, headers=headers)
+        logger.info("POST %s , returned status code: %s", url, response.status_code)
         verify_status_code(endpoint, response, expected_status_code)
         return response
 
     def post_json(self, endpoint, payload, headers=None, expected_status_code=201):
+        """Send a JSON POST request and return the decoded JSON response."""
         return self.post(endpoint, payload, headers, expected_status_code).json()
 
-# patch
+    def patch(self, endpoint, payload, headers=None, expected_status_code=200):
+        headers = self.build_headers(headers)
+        url = build_url(endpoint)
+        logger.debug("PATCH %s , expecting status code: %s", url, expected_status_code)
+        response = requests.patch(url, json=payload, headers=headers)
+        logger.info("PATCH %s , returned status code: %s", url, response.status_code)
+        verify_status_code(url, response, expected_status_code)
+        return response
 
-# delete
+    def patch_json(self, endpoint, payload, headers=None, expected_status_code=200):
+        """Send a JSON PATCH request and return the decoded JSON response."""
+        return self.patch(endpoint, payload, headers, expected_status_code).json()
+
+    def delete(self, endpoint, headers=None, expected_status_code=204):
+        """Send a DELETE request and return the response object."""
+        headers = self.build_headers(headers)
+        url = build_url(endpoint)
+        logger.debug("DELETE %s , expecting status code: %s", url, expected_status_code)
+        response = requests.delete(url, headers=headers)
+        logger.info("DELETE %s , returned status code: %s", url, response.status_code)
+        verify_status_code(url, response, expected_status_code)
+        return response
 
     def build_headers(self, headers):
+        """Merge custom headers with authentication headers when enabled."""
         if self.authenticated:
             return {**self.headers, **(headers or {})}
         return headers
