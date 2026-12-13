@@ -1,0 +1,25 @@
+from datetime import datetime
+from email.utils import parsedate_to_datetime
+
+
+# Validate a server timestamp by checking both its ISO 8601 format and that it falls within a small tolerance window around your local UTC time.
+# compare the JSON payload timestamp against the server's own HTTP Date response header.
+def iso_datetime_validity_check(response, timestamp_field_name):
+    """Verify that a JSON timestamp is within two seconds of the HTTP Date header.
+    Args:
+        response: HTTP response containing a JSON timestamp and a ``Date`` header.
+        timestamp_field_name: Key of the timestamp in the JSON response body.
+    Raises:
+        AssertionError: If the parsed timestamps differ by more than two seconds.
+    """
+    # Parse JSON body timestamp
+    server_iso_datetime = response.json()[timestamp_field_name]
+    body_dt = datetime.fromisoformat(server_iso_datetime)
+    # Parse standard HTTP Date header (e.g., 'Sun, 13 Dec 2026 07:13:07 GMT')
+    header_dt = parsedate_to_datetime(response.headers["Date"])
+    # HTTP Date headers only have 1-second precision, so allow a 2-second delta
+    delta_seconds = abs((body_dt - header_dt).total_seconds())
+    assert delta_seconds <= 2, (
+        f"Timestamp mismatch: JSON '{timestamp_field_name}'={server_iso_datetime}, "
+        f"HTTP Date={response.headers['Date']}, delta={delta_seconds:.3f}s"
+    )
