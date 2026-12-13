@@ -1,6 +1,6 @@
 import pytest
 from configs.settings import BASE_URL, APP_NAME, API_VERSION, SERVER_ENVIRONMENT
-from helpers.datetime_helper import iso_datetime_validity_check
+from helpers.datetime_helper import iso_datetime_validate
 
 
 @pytest.mark.tcid("1")
@@ -19,6 +19,6 @@ def test_verify_public_status(unauthenticated_api_client):
         f"Failed to return valid 'environment' value in body. Expected value: {SERVER_ENVIRONMENT}, actual value: {response_body["environment"]}"
     assert response_body["server_time"], \
         f"Failed to return 'server_time' value in body. Expected Date-Time string value, but returned Empty or NULL"
-    iso_datetime_validity_check(response, "server_time" )
+    iso_datetime_validate(response, "server_time" )
 
 

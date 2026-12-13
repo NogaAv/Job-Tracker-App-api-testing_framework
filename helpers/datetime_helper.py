@@ -4,7 +4,7 @@ from email.utils import parsedate_to_datetime
 
 # Validate a server timestamp by checking both its ISO 8601 format and that it falls within a small tolerance window around your local UTC time.
 # compare the JSON payload timestamp against the server's own HTTP Date response header.
-def iso_datetime_validity_check(response, timestamp_field_name):
+def iso_datetime_validate(response, timestamp_field_name):
     """Verify that a JSON timestamp is within two seconds of the HTTP Date header.
     Args:
         response: HTTP response containing a JSON timestamp and a ``Date`` header.
