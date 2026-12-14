@@ -1,12 +1,12 @@
 import pytest
-from configs.settings import APP_NAME, API_VERSION, SERVER_ENVIRONMENT
+from configs.settings import APP_NAME, API_VERSION, SERVER_ENVIRONMENT, endpoints
 from helpers.datetime_helper import iso_datetime_validate
 
 
-@pytest.mark.tcid("1")
+@pytest.mark.tcid("001")
 def test_verify_public_status(unauthenticated_api_client):
     # make the http call
-    endpoint = f"api/v1/public/status"
+    endpoint = endpoints["public"]["get"]["status"]
     response = unauthenticated_api_client.get(endpoint)
     response_body = response.json()
 
