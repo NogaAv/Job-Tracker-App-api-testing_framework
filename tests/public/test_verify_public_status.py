@@ -1,5 +1,5 @@
 import pytest
-from configs.settings import BASE_URL, APP_NAME, API_VERSION, SERVER_ENVIRONMENT
+from configs.settings import APP_NAME, API_VERSION, SERVER_ENVIRONMENT
 from helpers.datetime_helper import iso_datetime_validate
 
 
@@ -11,6 +11,7 @@ def test_verify_public_status(unauthenticated_api_client):
     response_body = response.json()
 
     # verify response body
+    assert len(response_body.keys()) == 4, f"The number of keys expected is 4 but the actual number of keys is {len(response_body.keys())}"
     assert response_body["app_name"] == APP_NAME, \
         f"Failed to return valid 'app_name' value in body. Expected value: {APP_NAME}, actual value: {response_body["app_name"]}"
     assert response_body["api_version"] == API_VERSION, \
