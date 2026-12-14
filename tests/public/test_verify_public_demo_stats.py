@@ -1,9 +1,10 @@
 import pytest
+from configs.settings import endpoints
 
 
-@pytest.mark.tcid("2")
+@pytest.mark.tcid("002")
 def test_verify_public_demo_stats(unauthenticated_api_client):
-    endpoint = "api/v1/public/demo-stats"
+    endpoint = endpoints["public"]["get"]["demo_stats"]
     response_body = unauthenticated_api_client.get_json(endpoint)
 
     assert len(response_body.keys()) == 2, f"The number of keys expected is 2 but the actual number of keys is {len(response_body.keys())}"
