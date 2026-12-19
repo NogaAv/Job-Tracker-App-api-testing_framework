@@ -46,15 +46,14 @@ class APIClient:
         else:
             logger.info("Initializing unauthenticated API client")
 
-    def login(self, email, password, endpoint="/api/v1/auth/login"):
+    def login(self, email, password, endpoint="api/v1/auth/login"):
         """Authenticate with the API and return the access token."""
         logger.debug("Attempting login at %s as %s", endpoint, email)
         payload = {
             "email": email,
             "password": password
         }
-        url = build_url(endpoint)
-        response = self.post_json(url, payload, expected_status_code=200)
+        response = self.post_json(endpoint, payload, expected_status_code=200)
         return response["access_token"]
 
     def get(self, endpoint, params=None, headers=None, expected_status_code=200):

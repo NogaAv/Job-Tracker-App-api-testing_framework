@@ -1,5 +1,7 @@
 import pytest
 from clients.api_client import APIClient
+from clients.sql_client import SQLClient
+from helpers.applications_helper import application_all_keys
 
 
 @pytest.fixture
@@ -9,6 +11,20 @@ def api_client():
 @pytest.fixture
 def unauthenticated_api_client():
     return APIClient(authenticated=False)
+
+# Opening a fresh sqlite3 connection for each test using a function-scoped pytest fixture.
+# Because SQLite is an embedded, serverless database, opening and closing connections has almost zero overhead — especially when using an in-memory database. Giving each test its own connection guarantees complete test isolation and prevents state leaks between tests.
+@pytest.fixture
+def sql_client():
+    return SQLClient()
+
+@pytest.fixture
+def db_all_apps(sql_client):
+    return sql_client.execute_query(
+        f"""
+            SELECT {application_all_keys()}
+            FROM job_applications
+        """)
 
 
 # Register a command line option, for calling test case by marker @pytest.mark.tcid("[Number]"). e.g:

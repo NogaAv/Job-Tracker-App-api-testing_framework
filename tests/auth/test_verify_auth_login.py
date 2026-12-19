@@ -1,6 +1,8 @@
 import pytest
 from helpers.auth_helper import login_user
 from configs.settings import DEFAULT_USER_EMAIL, DEFAULT_USER_PASSWORD, endpoints
+from helpers.error_helper import verify_error_response
+
 
 @pytest.mark.tcid("003")
 def test_verify_user_can_login_with_valid_credentials():
@@ -46,19 +48,7 @@ def test_verify_user_login_fail_with_invalid_credentials(unauthenticated_api_cli
     }
 
     response_body = unauthenticated_api_client.post_json(endpoint, payload, expected_status_code=401)
-
-    assert response_body["error"], f"error is required"
-    assert isinstance(response_body["error"], dict), "Expected response body to have 'error' dictionary."
-    assert response_body["error"]["code"] == "INVALID_CREDENTIALS", \
-        f"Expected response error.code to be 'INVALID_CREDENTIALS' but got '{response_body['error']['code']}'"
-
-    assert response_body["error"]["message"] == "Invalid email or password", \
-        f"Expected response error.message to be 'Invalid email or password' \
-            but got '{response_body['error']['message']}'"
-
-    assert response_body["error"]["details"] == [], \
-        f"Expected response error.details to be '[]' but got '{response_body['error']['details']}'"
-
+    verify_error_response(response_body,"INVALID_CREDENTIALS", "Invalid email or password" )
 
 
 #def test_login_exceeding_ratelimit(unauthenticated_api_client)
