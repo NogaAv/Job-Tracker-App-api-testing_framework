@@ -1,9 +1,13 @@
 import os
+from dotenv import load_dotenv
+
+# This line reads the .env file and sets the variables in os.environ
+load_dotenv()
 
 BASE_URL = os.getenv("BASE_URL", "http://localhost:3050")
 DEFAULT_USER_EMAIL = os.getenv("DEFAULT_USER_EMAIL", "student@example.com")
 DEFAULT_USER_PASSWORD = os.getenv("DEFAULT_USER_PASSWORD", "Password123!")
-
+DATABASE_PATH = os.getenv("DATABASE_PATH")
 
 #TODO: Optional: Read info from file on start
 # App Status Info
@@ -24,6 +28,11 @@ endpoints = {
         "register": "api/v1/auth/register",
         "login": "api/v1/auth/login",
         "change_password": "api/v1/auth/change-password"
+        }
+    },
+    "applications":{
+        "get":{
+            "applications": "api/v1/applications"
         }
     }
 }
