@@ -6,6 +6,7 @@ from helpers.applications_helper import create_application, apps_status_list, ap
     delete_application, get_endpoint
 from helpers.datetime_helper import convert_datetime_to_iso
 from helpers.error_helper import verify_error_response
+from helpers.math_helper import is_int_number
 
 endpoint = endpoints["applications"]["get"]["applications"]
 
@@ -33,6 +34,9 @@ def test_verify_create_application(api_client, sql_client, request_payload):
     created_application = create_application(api_client, request_payload)
 
     assert len(created_application.keys()) == 15
+    assert "id" in created_application
+    assert is_int_number(created_application["id"])
+
     # Combine payload.keys() with extra keys added in response_body set to get a new expected set:
     expected_response_keys = request_payload.keys() | application_response_extra_keys
     assert expected_response_keys.issubset(created_application.keys())
