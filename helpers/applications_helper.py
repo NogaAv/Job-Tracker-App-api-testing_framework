@@ -1,29 +1,103 @@
-from helpers.datetime_helper import convert_iso_to_datetime
+from configs.settings import endpoints
+from helpers.datetime_helper import convert_iso_to_datetime, has_datetime_format, clean_ms_from_datetime_format, \
+    convert_datetime_to_iso
+from enum import Enum
 
-application_expected_keys = {"company_name", "role_title", "status", "location",
+get_endpoint = endpoints["applications"]["get"]["applications"]
+application_all_expected_keys = {"company_name", "role_title", "status", "location",
                              "remote_type", "salary_range", "job_url", "description", "notes",
                              "next_action", "next_action_at", "applied_at", "id", "created_at", "updated_at"}
 
+# These 3 keys are not sent in request, but added in DB and in the response returned
+application_response_extra_keys = {"id", "created_at", "updated_at"}
+
+class AppsStatus(Enum):
+    potential = 0
+    applied= 1
+    in_progress = 2
+    final_stage = 3
+    hired = 4
+    rejected = 5
+    withdrawn = 6
+    Default = 0
+
+apps_status_list = [s.name for s in AppsStatus]
+
+class AppsRemoteTypes(Enum):
+    remote = 0
+    hybrid = 1
+    on_site = 2
+
+apps_remote_type_list = [t.name for t in AppsRemoteTypes]
+
+#server returns response with 3 added fields from DB: 'id', 'created_at', 'updated_at'
+def create_application(api_client, payload=None):
+    if not payload:
+        payload = build_create_application_payload()
+
+    created_application_json = api_client.post_json(get_endpoint, payload)
+    return created_application_json
+
+
+def build_create_application_payload(**overrides):
+    payload = {
+        "company_name": "Acme Corp",
+        "job_url": "https://example.com/jobs/api-test-engineer",
+        "location": "Remote",
+        "next_action": "Follow up with recruiter",
+        "notes": "Submitted through company careers page.",
+        "remote_type": "remote",
+        "role_title": "API Test Engineer",
+        "salary_range": "$100k - $130k",
+        "status": "applied"
+    }
+    payload.update(overrides)
+    return payload
+
+def delete_application(api_client, app_id):
+    res = api_client.delete(f"{get_endpoint}/{app_id}")
+    return res
+
 #Converts an application dictionary as returned in response, to application dictionary as stored in sqlite DB
-def convert_response_application_to_db_application(app_dict):
-    if app_dict["applied_at"]:
+def convert_response_application_to_db_format(app_dict):
+    if "applied_at" in app_dict and app_dict["applied_at"]:
         app_dict["applied_at"] = convert_iso_to_datetime(app_dict["applied_at"])
-    if app_dict["created_at"]:
+    if "created_at" in app_dict and app_dict["created_at"]:
         app_dict["created_at"] = convert_iso_to_datetime(app_dict["created_at"])
-    if app_dict["next_action_at"]:
+    if "next_action_at" in app_dict and app_dict["next_action_at"]:
         app_dict["next_action_at"] = convert_iso_to_datetime(app_dict["next_action_at"])
-    if app_dict["updated_at"]:
+    if "updated_at" in app_dict and app_dict["updated_at"]:
         app_dict["updated_at"] = convert_iso_to_datetime(app_dict["updated_at"])
-
-    if app_dict["remote_type"]:
+    if "remote_type" in app_dict and app_dict["remote_type"]:
         app_dict["remote_type"] = app_dict["remote_type"].upper()
-    if app_dict["status"]:
+    if "status" in app_dict and app_dict["status"]:
         app_dict["status"] = app_dict["status"].upper()
-
     return app_dict
 
+def convert_db_application_to_response_format(db_app):
+    if "applied_at" in db_app and db_app["applied_at"]:
+        db_app["applied_at"] = convert_datetime_to_iso(db_app["applied_at"])
+    if "created_at" in db_app and db_app["created_at"]:
+        db_app["created_at"] = convert_datetime_to_iso(db_app["created_at"])
+    if "next_action_at" in db_app and db_app["next_action_at"]:
+        db_app["next_action_at"] = convert_datetime_to_iso(db_app["next_action_at"])
+    if "updated_at" in db_app and db_app["updated_at"]:
+        db_app["updated_at"] = convert_datetime_to_iso(db_app["updated_at"])
+    if "remote_type" in db_app and db_app["remote_type"]:
+        db_app["remote_type"] = db_app["remote_type"].lower()
+    if "status" in db_app and db_app["status"]:
+        db_app["status"] = db_app["status"].lower()
+
+    return db_app
+
+def convert_datetime_format_from_db_app_to_res_app(db_app):
+    for k, v in db_app.items():
+        db_app[k] = clean_ms_from_datetime_format(db_app[k])
+    return db_app
+
+
 # validates response contains paginated data in the expected structure
-def verify_paginated_applications_response(items_result_dict):
+def verify_get_paginated_applications_response(items_result_dict):
     assert isinstance(items_result_dict, dict)
     result_keys = items_result_dict.keys()
     assert len(result_keys) == 4

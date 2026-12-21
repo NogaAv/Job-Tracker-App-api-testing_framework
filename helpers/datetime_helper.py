@@ -31,3 +31,34 @@ def convert_iso_to_datetime(iso_date):
     dt = datetime.fromisoformat(iso_date)
     formatted_date = dt.strftime('%Y-%m-%d %H:%M:%S')
     return formatted_date
+
+
+def convert_datetime_to_iso(dt):
+    if not isinstance(dt, str):
+        return dt
+    dt_obj = datetime.fromisoformat(dt)
+    return dt_obj.isoformat()
+
+def has_datetime_format(value: str, fmt: str='%Y-%m-%d %H:%M:%S') -> bool:
+    try:
+        datetime.strptime(value, fmt)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+def is_iso_datetime(value: str) -> bool:
+    try:
+        datetime.fromisoformat(value)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+def clean_ms_from_datetime_format(dt, fmt='%Y-%m-%d %H:%M:%S.%f'):
+    if has_datetime_format(dt, fmt):
+        return dt.split(".")[0]
+    return dt
+
+def clean_ms_from_iso_format(iso_date):
+    if is_iso_datetime(iso_date):
+        return iso_date.split(".")[0]
+    return iso_date
