@@ -58,9 +58,9 @@ def delete_application(api_client, app_id):
     res = api_client.delete(f"{get_endpoint}/{app_id}")
     return res
 
-def get_application_by_id(api_client, app_id):
-    app = api_client.get_json(f"{get_endpoint}/{app_id}")
-    return app
+def get_application_by_id(api_client, app_id, expected_status_code=200):
+    response_body = api_client.get_json(f"{get_endpoint}/{app_id}", expected_status_code=expected_status_code)
+    return response_body
 
 
 #Converts an application dictionary as returned in response, to application dictionary as stored in sqlite DB

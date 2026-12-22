@@ -1,4 +1,7 @@
 import pytest
+
+from clients.api_client import APIClient
+from helpers.applications_helper import get_endpoint
 from helpers.auth_helper import login_user
 from configs.settings import DEFAULT_USER_EMAIL, DEFAULT_USER_PASSWORD, endpoints
 from helpers.error_helper import verify_error_response
@@ -50,6 +53,26 @@ def test_verify_user_login_fail_with_invalid_credentials(unauthenticated_api_cli
     response_body = unauthenticated_api_client.post_json(endpoint, payload, expected_status_code=401)
     verify_error_response(response_body,"INVALID_CREDENTIALS", "Invalid email or password" )
 
+#User should be able to log from different ip's - and therefore get new JWT on every login, even if not loged-out
+@pytest.mark.parametrize("login_count", [3])
+def test_verify_user_get_new_jwt_token_on_every_login(login_count ):
+
+    jwt_tokens = []
+    # login login_count times with same user+password of our default client
+    for _ in range(login_count):
+        api_default_client = APIClient()
+        token = api_default_client.get_access_token()
+        if token not in jwt_tokens:
+            jwt_tokens.append(token)
+
+    assert len(jwt_tokens) == login_count
+
+    for token in jwt_tokens:
+        headers = {'Authorization': f'Bearer {token}'}
+        response_body = api_default_client.get_json(get_endpoint, headers=headers, expected_status_code=200)
+
+
+# def test_fail_calls_when_JWT_key_expires(api_client)
 
 #def test_login_exceeding_ratelimit(unauthenticated_api_client)
 

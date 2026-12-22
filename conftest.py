@@ -1,7 +1,7 @@
 import pytest
 from clients.api_client import APIClient
 from clients.sql_client import SQLClient
-from helpers.applications_helper import application_all_keys
+from helpers.applications_helper import application_all_keys, create_application, delete_application
 
 
 @pytest.fixture
@@ -26,6 +26,11 @@ def db_all_apps(sql_client):
             FROM job_applications
         """)
 
+@pytest.fixture
+def created_application(api_client):
+    app = create_application(api_client)
+    yield app
+    delete_application(api_client, app["id"])
 
 # Register a command line option, for calling test case by marker @pytest.mark.tcid("[Number]"). e.g:
 #   python -m pytest --tcid 1

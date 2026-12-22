@@ -112,3 +112,9 @@ class APIClient:
         if self.authenticated:
             return {**self.headers, **(headers or {})}
         return headers
+
+    def get_access_token(self):
+        if self.authenticated:
+            return self.headers["Authorization"].split(" ")[1]
+        #unauthenticated user has no token
+        return None
