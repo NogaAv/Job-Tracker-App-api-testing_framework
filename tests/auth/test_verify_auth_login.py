@@ -73,8 +73,60 @@ def test_verify_user_get_new_jwt_token_on_every_login(login_count ):
 
 
 # def test_fail_calls_when_JWT_key_expires(api_client)
+#jwt token is valid for 8 hours. when created the exp time is encoded to the token that then gets saved in app
+# in backend code-> app->services->security.py there is create_access_token and decode_access_token functions that encode and decode
 
-#def test_login_exceeding_ratelimit(unauthenticated_api_client)
+@pytest.mark.parametrize("login_ratelimit", [300])
+def test_verify_login_ratelimit_resets(login_ratelimit):
+
+    first_login_response = login_user(expected_status_code=200)
+
+    first_reset_future_time = first_login_response.headers["x-ratelimit-reset"]
+    first_login_ratelimit = first_login_response.headers["x-ratelimit-limit"]
+    login_ratelimit_remaining = first_login_response.headers["x-ratelimit-remaining"]
+
+    assert first_login_ratelimit == str(login_ratelimit)
+    assert login_ratelimit_remaining == str(login_ratelimit - 1)
+
+    is_ratelimit_reset = False
+
+    current_login_response = None
+    for login_try in range(2, login_ratelimit+1):
+        current_login_response = login_user(expected_status_code=200)
+        headers = current_login_response.headers
+        # check if we still in the first login reset window time
+        if headers["x-ratelimit-reset"] == first_reset_future_time:
+            assert headers["x-ratelimit-remaining"] == str(login_ratelimit - login_try)
+        else:
+            is_ratelimit_reset = True
+            break
+
+    if is_ratelimit_reset:
+        latest_login_res_headers = current_login_response.headers
+        delta_seconds_offset = int(latest_login_res_headers["x-ratelimit-reset"]) - int(first_reset_future_time) - 60
+        assert delta_seconds_offset <=2
+        assert latest_login_res_headers["x-ratelimit-limit"] == str(login_ratelimit)
+        assert latest_login_res_headers["x-ratelimit-remaining"] == str(login_ratelimit - 1)
+        login_user(expected_status_code=200)
+    else:
+        login_user(expected_status_code=422)
+
+
+
+#TODO: Check sending batch of request. This test doesn't work because the limit resets after 60 seconds only, and 300 login requests are much slower when sent one by one
+# server resets limit after 60 seconds
+
+# @pytest.mark.parametrize("login_ratelimit", [300])
+# def test_login_exceeding_ratelimit(login_ratelimit):
+#
+#     for login_try in range(1, login_ratelimit+1):
+#         login_response = login_user(expected_status_code=200)
+#         headers = login_response.headers
+#         assert headers["x-ratelimit-remaining"] == str(login_ratelimit - login_try)
+#
+#     login_response = login_user(expected_status_code=422)
+
+
 
 
 

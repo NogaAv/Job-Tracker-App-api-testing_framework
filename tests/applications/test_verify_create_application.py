@@ -10,7 +10,8 @@ from helpers.math_helper import is_int_number
 
 endpoint = endpoints["applications"]["get"]["applications"]
 
-@pytest.mark.parametrize("request_payload", [{
+@pytest.mark.parametrize("request_payload", [
+    {
         "company_name": "Acme Corp",
         "role_title": "API Test Engineer",
         "status": "applied",
@@ -94,7 +95,7 @@ def test_verify_create_application(api_client, sql_client, request_payload):
         "applied_at": "2026-06-03 10:00:00"
     }
 ])
-def test_fail_create_application_with_missing_required_fields(api_client, sql_client, request_payload):
+def test_fail_create_application_with_missing_required_fields(api_client, request_payload):
     #422  Error: Unprocessable Content
     error_response = api_client.post_json(get_endpoint, request_payload, expected_status_code=422)
     expected_error_details = []
@@ -118,6 +119,58 @@ def test_fail_create_application_with_missing_required_fields(api_client, sql_cl
       })
 
     verify_error_response(error_response, "VALIDATION_ERROR", "Request validation failed", expected_error_details )
+
+@pytest.mark.parametrize("request_payload", [{
+        "company_name": "Acme Corp",
+        "role_title": "API Test Engineer",
+        "status": "doesn't exist",
+        "location": "Remote",
+        "remote_type": "doesn't exist",
+        "salary_range": "$100k - $130k",
+        "job_url": "https://example.com/jobs/api-test-engineer",
+        "description": "Full time remote job of automation testing saas api",
+        "notes": "Submitted through company careers page.",
+        "next_action": "Follow up with recruiter",
+        "next_action_at": "2027-06-03 10:00:00",
+        "applied_at": "2026-06-03 10:00:00"
+    },
+    {   "company_name": "Acme Corp",
+        "role_title": "API Test Engineer",
+        "status": "doesn't exist"
+    },
+    {   "company_name": "Acme Corp",
+        "role_title": "API Test Engineer",
+        "remote_type": "doesn't exist"}
+])
+def test_fail_create_application_with_invalid_status_or_remotetype_option(api_client, request_payload):
+    #422  Error: Unprocessable Content
+    error_response = api_client.post_json(get_endpoint, request_payload, expected_status_code=422)
+    expected_error_details = []
+    if "status" in request_payload and request_payload["status"] not in apps_status_list:
+        expected_error_details.append({
+            "loc":["body","status"],"msg":"Input should be \'potential\', \'applied\', \'in_progress\', \'final_stage\', \'hired\', \'rejected\' or \'withdrawn\'","type":"enum"})
+
+    if "remote_type" in request_payload and request_payload["remote_type"] not in apps_remote_type_list:
+        expected_error_details.append({
+            "loc":["body","remote_type"],"msg":"Input should be \'remote\', \'hybrid\' or \'on_site\'","type":"enum"})
+
+    verify_error_response(error_response, "VALIDATION_ERROR", "Request validation failed", expected_error_details )
+    error_response = api_client.post_json(get_endpoint, request_payload, expected_status_code=422)
+
+
+
+
+#TODO: This is bug: This test will fail because the server doesn't check for time validity
+# def test_fail_create_application_with_invalid_timestamp_fields(api_client):
+#     invalid_timestamps_payload = {
+#         "company_name": "Acme Corp",
+#         "role_title": "API Test Engineer",
+#         "next_action_at": "2000-06-03 10:00:00",   # past time
+#         "applied_at": "2070-06-03 10:00:00"        # future time
+#     }
+#     api_client.post_json(get_endpoint, payload=invalid_timestamps_payload, expected_status_code=422)
+
+
 
 # Passing request body with invalid data in json. e.g: int as value instead of string
 @pytest.mark.parametrize(("request_payload", "bad_field_name"),

@@ -1,7 +1,8 @@
 import pytest
 from clients.api_client import APIClient
 from clients.sql_client import SQLClient
-from helpers.applications_helper import application_all_keys, create_application, delete_application
+from helpers.applications_helper import application_all_keys, create_application, delete_application, \
+    get_dummy_application_full_payload, get_dummy_application_minimal_payload
 
 
 @pytest.fixture
@@ -31,6 +32,21 @@ def created_application(api_client):
     app = create_application(api_client)
     yield app
     delete_application(api_client, app["id"])
+
+@pytest.fixture
+def created_full_payload_application(api_client):
+    full_payload = get_dummy_application_full_payload()
+    app = create_application(api_client, full_payload)
+    yield app
+    delete_application(api_client, app["id"])
+
+@pytest.fixture
+def created_minimal_payload_application(api_client):
+    min_payload = get_dummy_application_minimal_payload()
+    app = create_application(api_client, min_payload)
+    yield app
+    delete_application(api_client, app["id"])
+
 
 # Register a command line option, for calling test case by marker @pytest.mark.tcid("[Number]"). e.g:
 #   python -m pytest --tcid 1

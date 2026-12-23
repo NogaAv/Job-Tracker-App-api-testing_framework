@@ -1,6 +1,6 @@
 from configs.settings import endpoints
 from helpers.datetime_helper import convert_iso_to_datetime, has_datetime_format, clean_ms_from_datetime_format, \
-    convert_datetime_to_iso
+    convert_datetime_to_iso, is_iso_datetime
 from enum import Enum
 
 get_endpoint = endpoints["applications"]["get"]["applications"]
@@ -95,6 +95,18 @@ def convert_db_application_to_response_format(db_app):
 
     return db_app
 
+def get_converted_iso_fields_to_datetime(app_payload):
+    converted_app = app_payload.copy()
+    if "applied_at" in app_payload and is_iso_datetime(app_payload["applied_at"]):
+        converted_app["applied_at"] = convert_iso_to_datetime(app_payload["applied_at"])
+    if "next_action_at" in app_payload and is_iso_datetime(app_payload["next_action_at"]):
+        converted_app["next_action_at"] = convert_iso_to_datetime(app_payload["next_action_at"])
+    if "created_at" in app_payload and is_iso_datetime(app_payload["created_at"]):
+        converted_app["created_at"] = convert_iso_to_datetime(app_payload["created_at"])
+    return converted_app
+
+
+
 def convert_datetime_format_from_db_app_to_res_app(db_app):
     for k, v in db_app.items():
         db_app[k] = clean_ms_from_datetime_format(db_app[k])
@@ -120,3 +132,25 @@ def application_all_keys():
     return "applied_at, company_name, created_at, description, id, \
            job_url, location, next_action, next_action_at, notes, \
            remote_type, role_title, salary_range, status, updated_at"
+
+def get_dummy_application_full_payload():
+    return {
+        "company_name": "Acme Corp",
+        "role_title": "API Test Engineer",
+        "status": "applied",
+        "location": "Remote",
+        "remote_type": "remote",
+        "salary_range": "$100k - $130k",
+        "job_url": "https://example.com/jobs/api-test-engineer",
+        "description": "Full time remote job of automation testing saas api",
+        "notes": "Submitted through company careers page.",
+        "next_action": "Follow up with recruiter",
+        "next_action_at": "2028-06-03 10:00:00",
+        "applied_at": "2026-06-03 10:00:00"
+    }
+
+def get_dummy_application_minimal_payload():
+    return {
+        "company_name": "Acme Corp",
+        "role_title": "API Test Engineer",
+    }
