@@ -13,7 +13,7 @@ def test_verify_delete_application(api_client, sql_client):
     #check against DB
     db_app_result = sql_client.execute_query(
         f"""
-         SELECT {application_all_keys()}
+         SELECT {application_all_keys}
          FROM job_applications
          WHERE id='{app_id}'
          """)
@@ -27,7 +27,7 @@ def test_verify_delete_application(api_client, sql_client):
     # verify app deleted from DB:
     db_app_result = sql_client.execute_query(
         f"""
-            SELECT {application_all_keys()}
+            SELECT {application_all_keys}
             FROM job_applications
             WHERE id='{app_id}'
             """)

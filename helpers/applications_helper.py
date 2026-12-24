@@ -8,6 +8,10 @@ application_all_expected_keys = {"company_name", "role_title", "status", "locati
                              "remote_type", "salary_range", "job_url", "description", "notes",
                              "next_action", "next_action_at", "applied_at", "id", "created_at", "updated_at"}
 
+application_all_keys = "applied_at, company_name, created_at, description, id, \
+           job_url, location, next_action, next_action_at, notes, \
+           remote_type, role_title, salary_range, status, updated_at"
+
 # These 3 keys are not sent in request, but added in DB and in the response returned
 application_response_extra_keys = {"id", "created_at", "updated_at"}
 
@@ -64,7 +68,7 @@ def get_application_by_id(api_client, app_id, expected_status_code=200):
 
 
 #Converts an application dictionary as returned in response, to application dictionary as stored in sqlite DB
-def convert_response_application_to_db_format(app_dict):
+def convert_response_application_to_db_format(app_dict: dict)-> dict:
     if "applied_at" in app_dict and app_dict["applied_at"]:
         app_dict["applied_at"] = convert_iso_to_datetime(app_dict["applied_at"])
     if "created_at" in app_dict and app_dict["created_at"]:
@@ -79,7 +83,7 @@ def convert_response_application_to_db_format(app_dict):
         app_dict["status"] = app_dict["status"].upper()
     return app_dict
 
-def convert_db_application_to_response_format(db_app):
+def convert_db_application_to_response_format(db_app: dict) ->dict:
     if "applied_at" in db_app and db_app["applied_at"]:
         db_app["applied_at"] = convert_datetime_to_iso(db_app["applied_at"])
     if "created_at" in db_app and db_app["created_at"]:
@@ -92,26 +96,25 @@ def convert_db_application_to_response_format(db_app):
         db_app["remote_type"] = db_app["remote_type"].lower()
     if "status" in db_app and db_app["status"]:
         db_app["status"] = db_app["status"].lower()
-
     return db_app
 
-def get_converted_iso_fields_to_datetime(app_payload):
-    converted_app = app_payload.copy()
+def convert_iso_fields_to_datetime(app_payload: dict) ->dict:
     if "applied_at" in app_payload and is_iso_datetime(app_payload["applied_at"]):
-        converted_app["applied_at"] = convert_iso_to_datetime(app_payload["applied_at"])
+        app_payload["applied_at"] = convert_iso_to_datetime(app_payload["applied_at"])
     if "next_action_at" in app_payload and is_iso_datetime(app_payload["next_action_at"]):
-        converted_app["next_action_at"] = convert_iso_to_datetime(app_payload["next_action_at"])
+        app_payload["next_action_at"] = convert_iso_to_datetime(app_payload["next_action_at"])
     if "created_at" in app_payload and is_iso_datetime(app_payload["created_at"]):
-        converted_app["created_at"] = convert_iso_to_datetime(app_payload["created_at"])
-    return converted_app
+        app_payload["created_at"] = convert_iso_to_datetime(app_payload["created_at"])
+    if "updated_at" in app_payload and is_iso_datetime(app_payload["updated_at"]):
+        app_payload["updated_at"] = convert_iso_to_datetime(app_payload["updated_at"])
+    return app_payload
 
 
 
-def convert_datetime_format_from_db_app_to_res_app(db_app):
+def clean_ms_from_datetime_format_in_db_app(db_app):
     for k, v in db_app.items():
         db_app[k] = clean_ms_from_datetime_format(db_app[k])
     return db_app
-
 
 # validates response contains paginated data in the expected structure
 def verify_get_paginated_applications_response(items_result_dict):
@@ -128,10 +131,10 @@ def verify_get_paginated_applications_response(items_result_dict):
     assert isinstance(items_result_dict["offset"], int)
 
 
-def application_all_keys():
-    return "applied_at, company_name, created_at, description, id, \
-           job_url, location, next_action, next_action_at, notes, \
-           remote_type, role_title, salary_range, status, updated_at"
+# def application_all_keys():
+#     return "applied_at, company_name, created_at, description, id, \
+#            job_url, location, next_action, next_action_at, notes, \
+#            remote_type, role_title, salary_range, status, updated_at"
 
 def get_dummy_application_full_payload():
     return {

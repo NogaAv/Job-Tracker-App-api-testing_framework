@@ -24,7 +24,7 @@ def iso_datetime_validate(response, timestamp_field_name):
         f"HTTP Date={response.headers['Date']}, delta={delta_seconds:.3f}s"
     )
 
-def convert_iso_to_datetime(iso_date):
+def convert_iso_to_datetime(iso_date: str) -> str:
     if not isinstance(iso_date, str) or 'T' not in iso_date:
         return iso_date
     # Parse the ISO string and format with a space separator

@@ -23,7 +23,7 @@ def sql_client():
 def db_all_apps(sql_client):
     return sql_client.execute_query(
         f"""
-            SELECT {application_all_keys()}
+            SELECT {application_all_keys}
             FROM job_applications
         """)
 

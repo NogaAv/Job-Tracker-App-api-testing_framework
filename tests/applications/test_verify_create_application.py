@@ -61,7 +61,7 @@ def test_verify_create_application(api_client, sql_client, request_payload):
     app_id = created_application["id"]
     db_apps_result = sql_client.execute_query(
         f"""
-            SELECT {application_all_keys()}
+            SELECT {application_all_keys}
             FROM job_applications
             WHERE id='{app_id}'
             """)

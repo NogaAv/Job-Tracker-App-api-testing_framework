@@ -71,7 +71,7 @@ def test_verify_get_applications_by_company_search(api_client, sql_client, searc
 # Check the result match the data in DB:
     db_apps_result = sql_client.execute_query(
         f"""
-        SELECT {application_all_keys()}
+        SELECT {application_all_keys}
         FROM job_applications
         WHERE company_name LIKE '%{search_key}%'
         """)
@@ -102,7 +102,7 @@ def test_verify_get_applications_by_role_search(api_client, sql_client, search_k
     # Check the result match the data in DB:
     db_apps_result = sql_client.execute_query(
         f"""
-        SELECT {application_all_keys()}
+        SELECT {application_all_keys}
         FROM job_applications
         WHERE role_title LIKE '%{search_key}%'
         """)
@@ -202,7 +202,7 @@ def test_verify_get_applications_by_status_paginated_and_limit(api_client, sql_c
     # Check the result match the data in DB:
     db_apps_result = sql_client.execute_query(
         f"""
-        SELECT {application_all_keys()}
+        SELECT {application_all_keys}
         FROM job_applications
         WHERE status='{status.upper()}'
         """)
