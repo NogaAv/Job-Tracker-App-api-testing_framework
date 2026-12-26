@@ -44,20 +44,12 @@ def create_application(api_client, payload=None):
 
 
 def build_create_application_payload(**overrides):
-    payload = {
-        "company_name": "Acme Corp",
-        "job_url": "https://example.com/jobs/api-test-engineer",
-        "location": "Remote",
-        "next_action": "Follow up with recruiter",
-        "notes": "Submitted through company careers page.",
-        "remote_type": "remote",
-        "role_title": "API Test Engineer",
-        "salary_range": "$100k - $130k",
-        "status": "applied"
-    }
+    payload = get_dummy_application_default_payload()
     payload.update(overrides)
     return payload
 
+#TODO:
+#Note:This will fail in case the app was already deleted. When used in conftest make sure the test using the fixture (like create_application) does not delete the application and then when returned to yield in the fixture will attemp to delete again and fail - add try-catch or log-error
 def delete_application(api_client, app_id):
     res = api_client.delete(f"{get_endpoint}/{app_id}")
     return res
@@ -156,4 +148,17 @@ def get_dummy_application_minimal_payload():
     return {
         "company_name": "Acme Corp",
         "role_title": "API Test Engineer",
+    }
+
+def get_dummy_application_default_payload():
+    return {
+        "company_name": "Acme Corp",
+        "job_url": "https://example.com/jobs/api-test-engineer",
+        "location": "Remote",
+        "next_action": "Follow up with recruiter",
+        "notes": "Submitted through company careers page.",
+        "remote_type": "remote",
+        "role_title": "API Test Engineer",
+        "salary_range": "$100k - $130k",
+        "status": "applied"
     }

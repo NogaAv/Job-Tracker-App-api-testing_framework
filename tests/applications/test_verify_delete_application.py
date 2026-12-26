@@ -34,8 +34,16 @@ def test_verify_delete_application(api_client, sql_client):
     assert len(db_app_result) == 0
 
 @pytest.mark.parametrize("bad_id", [-1, 9000000000])
-def test_fail_delete_application_with_invalid_id(api_client, sql_client, bad_id):
+def test_fail_delete_application_with_invalid_id(api_client, bad_id):
     response = api_client.delete(f"{endpoint}/{bad_id}", expected_status_code=404)
     verify_error_response(response.json(), "NOT_FOUND", "Application not found")
 
 
+def test_fail_delete_already_deleted_application(api_client):
+    created_application = create_application(api_client)
+    app_id = created_application["id"]
+
+    api_client.delete(f"{endpoint}/{app_id}", expected_status_code=204)
+
+    response = api_client.delete(f"{endpoint}/{app_id}", expected_status_code=404)
+    verify_error_response(response.json(), "NOT_FOUND", "Application not found")

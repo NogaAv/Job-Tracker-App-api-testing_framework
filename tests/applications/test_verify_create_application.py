@@ -155,7 +155,6 @@ def test_fail_create_application_with_invalid_status_or_remotetype_option(api_cl
             "loc":["body","remote_type"],"msg":"Input should be \'remote\', \'hybrid\' or \'on_site\'","type":"enum"})
 
     verify_error_response(error_response, "VALIDATION_ERROR", "Request validation failed", expected_error_details )
-    error_response = api_client.post_json(get_endpoint, request_payload, expected_status_code=422)
 
 
 
