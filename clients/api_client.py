@@ -43,6 +43,7 @@ class APIClient:
             logger.info("Initializing authenticated API client for %s", email)
             access_token = self.login(email, password)
             self.headers["Authorization"] = f"Bearer {access_token}"
+            self.user_id = self.get_user_profile()["id"]
         else:
             logger.info("Initializing unauthenticated API client")
 
@@ -55,6 +56,13 @@ class APIClient:
         }
         response = self.post_json(endpoint, payload, expected_status_code=200)
         return response["access_token"]
+
+    def get_user_profile(self):
+        if not self.authenticated:
+            logger.error("Failed to call GET 'api/v1/users/me' - user is not authenticated")
+            return None
+        else:
+            return self.get_json("api/v1/users/me")
 
     def get(self, endpoint, params=None, headers=None, expected_status_code=200):
         """Send a GET request and return the response object."""

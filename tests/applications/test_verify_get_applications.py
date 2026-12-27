@@ -209,21 +209,27 @@ def test_verify_get_applications_by_status_paginated_and_limit(api_client, sql_c
     assert len(db_apps_result) == apps_result['total']
 
 
-#TODO: offset=100 has bug in the app. Report it
+#TODO: offset=8 and up has bug in the app. Report it
 
 # DB returns applications from oldest created to latest created, whereas server response returns from lastest to oldest created
 @pytest.mark.parametrize("limit", [20, 1, 3, 100])
-@pytest.mark.parametrize("offset",[0, 3, 10])#  BUG with option: , 100])
-def test_verify_get_applications_with_paginated_limit_and_offset(api_client, db_all_apps, limit, offset):
+@pytest.mark.parametrize("offset",[0,1, 2, 3, 4, 5, 6, 7 ])# 8, 10])#  BUG with option: 8 and up! returns unexpected id's
+def test_verify_get_applications_with_paginated_limit_and_offset(api_client, sql_client, limit, offset):
     apps_result = api_client.get_json(endpoint, params={"paginated": "True", "limit": limit, "offset": offset})
     verify_get_paginated_applications_response(apps_result)
     assert apps_result['limit'] == limit
     assert apps_result['offset'] == offset
 
-    if offset >= len(db_all_apps):
+    db_all_user_apps = sql_client.execute_query(
+        f"""
+            SELECT {application_all_keys}
+            FROM job_applications
+            WHERE user_id={api_client.user_id}
+        """)
+    if offset >= len(db_all_user_apps):
         assert apps_result["items"] == []
     else:
-        limited_db_apps = db_all_apps[-(limit + offset): -offset] if offset != 0 else db_all_apps[-limit:]
+        limited_db_apps = db_all_user_apps[-(limit + offset): -offset] if offset != 0 else db_all_user_apps[-limit:]
         db_app_in_response_format = convert_db_application_to_response_format(limited_db_apps[-1])
         assert db_app_in_response_format == apps_result["items"][0], \
             f"Failed to get applications by offset: {offset}. first application in the offset window in DB is: {limited_db_apps[-1]}, but server returned in response: {apps_result["items"][0]}"

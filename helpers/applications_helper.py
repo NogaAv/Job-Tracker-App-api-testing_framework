@@ -1,5 +1,5 @@
 from configs.settings import endpoints
-from helpers.datetime_helper import convert_iso_to_datetime, has_datetime_format, clean_ms_from_datetime_format, \
+from helpers.datetime_helper import convert_iso_to_datetime, clean_ms_from_datetime_format, \
     convert_datetime_to_iso, is_iso_datetime
 from enum import Enum
 
