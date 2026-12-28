@@ -11,7 +11,7 @@ from helpers.datetime_helper import convert_iso_to_datetime
 from helpers.error_helper import verify_error_response
 from helpers.response_comperator_helper import is_response_content_equals_request_payload, extra_db_fields
 
-endpoint = endpoints["applications"]["get"]["applications"]
+endpoint = endpoints["applications"]["patch"]["applications"]
 
 #test regular full payload
 def test_verify_user_can_update_occupied_fields_in_application(api_client, created_full_payload_application):

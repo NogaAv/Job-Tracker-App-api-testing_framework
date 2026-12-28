@@ -7,6 +7,7 @@ load_dotenv()
 BASE_URL = os.getenv("BASE_URL", "http://localhost:3050")
 DEFAULT_USER_EMAIL = os.getenv("DEFAULT_USER_EMAIL", "student@example.com")
 DEFAULT_USER_PASSWORD = os.getenv("DEFAULT_USER_PASSWORD", "Password123!")
+DEFAULT_USER_API_KEYS = os.getenv("DEFAULT_USER_API_KEYS")
 DATABASE_PATH = os.getenv("DATABASE_PATH")
 
 #TODO: Optional: Read info from file on start
@@ -32,7 +33,27 @@ endpoints = {
     },
     "applications":{
         "get":{
+            "applications": "api/v1/applications",
+            "applications_summary": "api/v1/applications/summary"
+        },
+        "post":{
+            "applications": "api/v1/applications"
+        },
+        "patch": {
+            "applications": "api/v1/applications"
+        },
+        "delete": {
             "applications": "api/v1/applications"
         }
+    },
+    "api_keys": {
+        "get": {
+            "api_keys": "api/v1/api-keys"
+        },
+        "post": {
+            "api_keys": "api/v1/api-keys"
+        }
     }
+
+
 }

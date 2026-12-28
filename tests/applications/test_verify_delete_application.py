@@ -4,7 +4,7 @@ from configs.settings import endpoints
 from helpers.applications_helper import create_application, application_all_keys, get_application_by_id
 from helpers.error_helper import verify_error_response
 
-endpoint = endpoints["applications"]["get"]["applications"]
+endpoint = endpoints["applications"]["delete"]["applications"]
 
 def test_verify_delete_application(api_client, sql_client):
     created_application = create_application(api_client)
