@@ -52,6 +52,9 @@ endpoints = {
         },
         "post": {
             "api_keys": "api/v1/api-keys"
+        },
+        "delete": {
+            "api_keys": "api/v1/api-keys"
         }
     }
 

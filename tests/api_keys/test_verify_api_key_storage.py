@@ -1,4 +1,5 @@
 from configs.settings import endpoints
+from helpers.api_keys_helper import delete_api_keys
 
 get_endpoint = endpoints["api_keys"]["get"]["api_keys"]
 post_endpoint = endpoints["api_keys"]["post"]["api_keys"]
@@ -45,6 +46,9 @@ def test_verify_api_key_is_not_stored_as_plain_text(api_client, sql_client):
     db_api_keys = sql_client.execute_query(sql)
     assert db_api_keys[0]['key_prefix'] == api_key_prefix
     assert db_api_keys[0]['hashed_key'] != full_api_key
+
+    #cleanup
+    delete_api_keys(api_client, api_key_id)
 
 
 
