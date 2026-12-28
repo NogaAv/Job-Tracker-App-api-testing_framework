@@ -4,7 +4,7 @@ from configs.settings import endpoints
 from helpers.applications_helper import create_application, apps_status_list, delete_application
 from helpers.sql_helper import get_db_applications_by_user_id
 
-endpoint = f"{endpoints["applications"]["get"]["applications"]}/summary"
+endpoint = f"{endpoints["applications"]["get"]["applications_summary"]}"
 
 expected_apps_summary_keys = {*apps_status_list, "total"}
 

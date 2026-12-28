@@ -35,15 +35,18 @@ def build_url(endpoint):
 class APIClient:
     """Send API requests and optionally authenticate before use."""
 
-    def __init__(self, authenticated=True, email=DEFAULT_USER_EMAIL, password=DEFAULT_USER_PASSWORD):
+    def __init__(self, authenticated=True, api_keys_auth=False, email=DEFAULT_USER_EMAIL, password=DEFAULT_USER_PASSWORD):
         self.headers = {}
         self.authenticated = authenticated
+        self.api_keys_auth = api_keys_auth
 
         if authenticated:
             logger.info("Initializing authenticated API client for %s", email)
             access_token = self.login(email, password)
             self.headers["Authorization"] = f"Bearer {access_token}"
             self.user_id = self.get_user_profile()["id"]
+        if api_keys_auth:
+            self.api_keys_authenticate(email, password)
         else:
             logger.info("Initializing unauthenticated API client")
 
@@ -57,6 +60,25 @@ class APIClient:
         response = self.post_json(endpoint, payload, expected_status_code=200)
         return response["access_token"]
 
+    def api_keys_authenticate(self, api_keys_name="API Testing Automation", email=DEFAULT_USER_EMAIL, password=DEFAULT_USER_PASSWORD, endpoint="api/v1/api-keys"):
+
+        is_authenticated = self.authenticated
+        # user must be authenticated in order to create api-keys:
+        if not is_authenticated:
+            access_token = self.login(email, password)
+            self.headers["Authorization"] = f"Bearer {access_token}"
+        #create api keys:
+        create_api_key_payload = {
+            "name": f"{api_keys_name}"
+        }
+        created_key_json = self.post_json(endpoint, payload=create_api_key_payload, headers=self.headers)
+        self.headers["X-API-Key"] = created_key_json["api_key"]
+        self.api_keys_auth = True
+        if not is_authenticated:
+            self.headers.pop("Authorization")
+        return self
+
+
     def get_user_profile(self):
         if not self.authenticated:
             logger.error("Failed to call GET 'api/v1/users/me' - user is not authenticated")
@@ -64,6 +86,7 @@ class APIClient:
         else:
             return self.get_json("api/v1/users/me")
 
+    # HTTP requests methods:
     def get(self, endpoint, params=None, headers=None, expected_status_code=200):
         """Send a GET request and return the response object."""
         headers = self.build_headers(headers)
@@ -117,7 +140,7 @@ class APIClient:
 
     def build_headers(self, headers):
         """Merge custom headers with authentication headers when enabled."""
-        if self.authenticated:
+        if self.authenticated or self.api_keys_auth:
             return {**self.headers, **(headers or {})}
         return headers
 

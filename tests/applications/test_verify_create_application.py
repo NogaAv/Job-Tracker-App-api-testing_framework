@@ -8,7 +8,7 @@ from helpers.datetime_helper import convert_datetime_to_iso
 from helpers.error_helper import verify_error_response
 from helpers.math_helper import is_int_number
 
-endpoint = endpoints["applications"]["get"]["applications"]
+endpoint = endpoints["applications"]["post"]["applications"]
 
 @pytest.mark.parametrize("request_payload", [
     {
