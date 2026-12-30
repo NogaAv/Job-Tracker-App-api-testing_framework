@@ -1,10 +1,13 @@
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 
+# NOTE:
+# Responses from server - returned with timestamps in ISO format, but with no UTC marker -> Naive (local/unspecified) time.
+# DB - stores timestamps as custom datetime format '%Y-%m-%d %H:%M:%S'
 
 # Validate a server timestamp by checking both its ISO 8601 format and that it falls within a small tolerance window around your local UTC time.
 # compare the JSON payload timestamp against the server's own HTTP Date response header.
-def iso_datetime_validate(response, timestamp_field_name):
+def iso_datetime_body_vs_header_comparator(response, timestamp_field_name):
     """Verify that a JSON timestamp is within two seconds of the HTTP Date header.
     Args:
         response: HTTP response containing a JSON timestamp and a ``Date`` header.
@@ -17,6 +20,9 @@ def iso_datetime_validate(response, timestamp_field_name):
     body_dt = datetime.fromisoformat(server_iso_datetime)
     # Parse standard HTTP Date header (e.g., 'Sun, 13 Dec 2026 07:13:07 GMT')
     header_dt = parsedate_to_datetime(response.headers["Date"])
+    # For getting delta time between two dates and performing subtraction operation, dropping 'tzinfo=timezone.utc' from the datetime utc aware object if exists, and make it naive datetime:
+    header_dt = header_dt.replace(tzinfo=None)
+    body_dt = body_dt.replace(tzinfo=None)
     # HTTP Date headers only have 1-second precision, so allow a 2-second delta
     delta_seconds = abs((body_dt - header_dt).total_seconds())
     assert delta_seconds <= 2, (

@@ -1,6 +1,7 @@
 import pytest
 from clients.api_client import APIClient
 from clients.sql_client import SQLClient
+from helpers.api_keys_helper import delete_api_keys
 from helpers.applications_helper import application_all_keys, create_application, delete_application, \
     get_dummy_application_full_payload, get_dummy_application_minimal_payload
 
@@ -12,6 +13,24 @@ def api_client():
 @pytest.fixture
 def unauthenticated_api_client():
     return APIClient(authenticated=False)
+
+@pytest.fixture
+def api_client_with_api_keys():
+    api_client = APIClient(api_keys_auth=True)
+    yield api_client
+    delete_api_keys(api_client, api_client.valid_api_keys["id"])
+
+@pytest.fixture
+def unauthenticated_api_client_with_api_keys():
+    unauthentic_api_client = APIClient(authenticated=False, api_keys_auth=True)
+    yield unauthentic_api_client
+    #cleanup -
+    # In order to delete the newly created api-keys, user logs in, deletes it and loges out
+    access_token = unauthentic_api_client.login()
+    unauthentic_api_client.headers["Authorization"] = f"Bearer {access_token}"
+    delete_api_keys(unauthentic_api_client, unauthentic_api_client.valid_api_keys["id"])
+    unauthentic_api_client.headers.pop("Authorization")
+
 
 # Opening a fresh sqlite3 connection for each test using a function-scoped pytest fixture.
 # Because SQLite is an embedded, serverless database, opening and closing connections has almost zero overhead — especially when using an in-memory database. Giving each test its own connection guarantees complete test isolation and prevents state leaks between tests.

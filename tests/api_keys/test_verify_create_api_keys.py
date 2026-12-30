@@ -2,24 +2,21 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from configs.settings import endpoints
 from helpers.api_keys_helper import expected_api_keys_response_fields, delete_api_keys
-from helpers.datetime_helper import is_iso_datetime
+from helpers.datetime_helper import is_iso_datetime, iso_datetime_body_vs_header_comparator
 from helpers.error_helper import verify_error_response
-
-get_endpoint = endpoints["api_keys"]["get"]["api_keys"]
-post_endpoint = endpoints["api_keys"]["post"]["api_keys"]
-delete_endpoint = endpoints["api_keys"]["delete"]["api_keys"]
+from tests.constants import API_KEYS_POST_ENDPOINT
 
 
 def test_verify_auth_user_can_create_api_keys_with_name_only(api_client, sql_client):
-
     api_keys_name = "Postman testing key"
     create_api_key_payload = {
         "name": f"{api_keys_name}"
     }
 
-    created_keys_json = api_client.post_json(post_endpoint, create_api_key_payload)
+    created_keys = api_client.post(API_KEYS_POST_ENDPOINT, create_api_key_payload)
+    created_keys_json = created_keys.json()
+
     assert created_keys_json
     assert created_keys_json.keys() == expected_api_keys_response_fields
     assert isinstance(created_keys_json["id"], int)
@@ -35,6 +32,7 @@ def test_verify_auth_user_can_create_api_keys_with_name_only(api_client, sql_cli
     assert created_keys_json["created_at"] == created_keys_json["updated_at"]
     assert created_keys_json["api_key"].startswith(created_keys_json["key_prefix"])
     assert created_keys_json["is_active"] == True
+    iso_datetime_body_vs_header_comparator(created_keys, "created_at")
 
 
     full_api_key = created_keys_json["api_key"]
@@ -69,7 +67,7 @@ def test_verify_user_can_create_keys_with_expiration_time(api_client):
         "expires_at": f"{datetime_expired_at}"
     }
 
-    created_keys_json = api_client.post_json(post_endpoint, create_api_key_payload)
+    created_keys_json = api_client.post_json(API_KEYS_POST_ENDPOINT, create_api_key_payload)
     api_key_id = created_keys_json["id"]
 
     assert created_keys_json["expires_at"] == iso_expired_at
@@ -90,7 +88,7 @@ def test_verify_user_can_create_keys_with_iso_expiration_time(api_client):
         "expires_at": f"{datetime_expired_at}"
     }
 
-    created_keys_json = api_client.post_json(post_endpoint, create_api_key_payload)
+    created_keys_json = api_client.post_json(API_KEYS_POST_ENDPOINT, create_api_key_payload)
     api_key_id = created_keys_json["id"]
 
     assert created_keys_json["expires_at"] == iso_expired_at
@@ -99,7 +97,8 @@ def test_verify_user_can_create_keys_with_iso_expiration_time(api_client):
 
 
 #test invalid timestamp string in 'expires_at': past time, now().
-# TODO: bug to report: the app enables creating api-keys with past expired_at time. only when trying to use it we get error -
+# TODO: bug to report: the app enables creating api-keys with past expired_at time.
+#  Allowing the creation of an API key that is already expired at the moment of generation is a missing input validation defect, not a standard practice. and only when trying to use it we get error:
 #  {
 #   "error": {
 #     "code": "INVALID_CREDENTIALS",
@@ -121,7 +120,7 @@ def test_fail_create_keys_with_invalid_expiration_time(api_client, invalid_expir
         "expires_at": f"{invalid_expiration_at}"
     }
 
-    created_keys_error = api_client.post_json(post_endpoint, create_api_key_payload, expected_status_code=422)
+    created_keys_error = api_client.post_json(API_KEYS_POST_ENDPOINT, create_api_key_payload, expected_status_code=422)
     verify_error_response(created_keys_error, "VALIDATION_ERROR", "Request validation failed",
                           [
                               {
@@ -144,7 +143,7 @@ def test_fail_create_keys_with_invalid_name(api_client, invalid_key_name, expect
         "name": f"{invalid_key_name}",
     }
 
-    created_keys_error = api_client.post_json(post_endpoint, create_api_key_payload, expected_status_code=422)
+    created_keys_error = api_client.post_json(API_KEYS_POST_ENDPOINT, create_api_key_payload, expected_status_code=422)
     verify_error_response(created_keys_error, "VALIDATION_ERROR", "Request validation failed",
                           [
                               {
@@ -155,3 +154,10 @@ def test_fail_create_keys_with_invalid_name(api_client, invalid_key_name, expect
                                   "msg": f"{expected_err_msg}",
                                   "type": f"{expected_err_type}"
                               }])
+
+def test_fail_create_api_keys_when_user_unauthenticated(unauthenticated_api_client):
+    create_api_key_payload = {
+        "name": f"API Keys for testing",
+    }
+    err_response = unauthenticated_api_client.post_json(API_KEYS_POST_ENDPOINT, create_api_key_payload, expected_status_code=401)
+    verify_error_response(err_response, "AUTHENTICATION_REQUIRED", "Authentication required")

@@ -8,6 +8,7 @@ import requests
 import logging
 
 from configs.settings import DEFAULT_USER_EMAIL, DEFAULT_USER_PASSWORD, BASE_URL
+from helpers.api_keys_helper import create_api_keys
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ class APIClient:
         self.headers = {}
         self.authenticated = authenticated
         self.api_keys_auth = api_keys_auth
+        self.valid_api_keys = None
 
         if authenticated:
             logger.info("Initializing authenticated API client for %s", email)
@@ -46,11 +48,11 @@ class APIClient:
             self.headers["Authorization"] = f"Bearer {access_token}"
             self.user_id = self.get_user_profile()["id"]
         if api_keys_auth:
-            self.api_keys_authenticate(email, password)
+            self.api_keys_authenticate(email=email, password=password)
         else:
             logger.info("Initializing unauthenticated API client")
 
-    def login(self, email, password, endpoint="api/v1/auth/login"):
+    def login(self, email=DEFAULT_USER_EMAIL, password=DEFAULT_USER_PASSWORD, endpoint="api/v1/auth/login"):
         """Authenticate with the API and return the access token."""
         logger.debug("Attempting login at %s as %s", endpoint, email)
         payload = {
@@ -67,13 +69,11 @@ class APIClient:
         if not is_authenticated:
             access_token = self.login(email, password)
             self.headers["Authorization"] = f"Bearer {access_token}"
-        #create api keys:
-        create_api_key_payload = {
-            "name": f"{api_keys_name}"
-        }
-        created_key_json = self.post_json(endpoint, payload=create_api_key_payload, headers=self.headers)
-        self.headers["X-API-Key"] = created_key_json["api_key"]
+        #create new api keys with given name, and get the full key:
+        keys_json = create_api_keys(self, api_keys_name)
+        self.headers["X-API-Key"] = keys_json["api_key"]
         self.api_keys_auth = True
+        self.valid_api_keys = keys_json
         if not is_authenticated:
             self.headers.pop("Authorization")
         return self
@@ -85,6 +85,10 @@ class APIClient:
             return None
         else:
             return self.get_json("api/v1/users/me")
+
+    def get_user_id(self):
+        user_profile = self.get_user_profile()
+        return  user_profile["id"]
 
     # HTTP requests methods:
     def get(self, endpoint, params=None, headers=None, expected_status_code=200):

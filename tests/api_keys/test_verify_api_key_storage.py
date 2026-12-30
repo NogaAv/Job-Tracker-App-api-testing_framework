@@ -1,8 +1,5 @@
-from configs.settings import endpoints
 from helpers.api_keys_helper import delete_api_keys
-
-get_endpoint = endpoints["api_keys"]["get"]["api_keys"]
-post_endpoint = endpoints["api_keys"]["post"]["api_keys"]
+from tests.constants import API_KEYS_POST_ENDPOINT, API_KEYS_GET_ENDPOINT
 
 # test deactivate key, inactivate key, rename key, delete key
 #test authentication with all client auth combination options:
@@ -18,13 +15,13 @@ def test_verify_api_key_is_not_stored_as_plain_text(api_client, sql_client):
         "name": "API Testing Automation"
     }
 
-    created_keys_json = api_client.post_json(post_endpoint, create_api_key_payload)
+    created_keys_json = api_client.post_json(API_KEYS_POST_ENDPOINT, create_api_key_payload)
     full_api_key = created_keys_json["api_key"]
     api_key_id = created_keys_json["id"]
     api_key_prefix = created_keys_json["key_prefix"]
 
     # verify storage as retrieved in response
-    stored_all_user_keys_json = api_client.get_json(get_endpoint)
+    stored_all_user_keys_json = api_client.get_json(API_KEYS_GET_ENDPOINT)
 
     for key_json in stored_all_user_keys_json:
         assert key_json["key_prefix"].startswith("jt_live_")

@@ -1,4 +1,5 @@
 import copy
+import json
 
 from helpers.datetime_helper import convert_iso_to_datetime
 
@@ -16,3 +17,15 @@ def is_response_content_equals_request_payload(res, req_payload):
     if "next_action_at" in response:
         response["next_action_at"] = convert_iso_to_datetime(response["next_action_at"])
     return response == req_payload
+
+
+
+
+
+def canonical(d):
+    return json.dumps(d, sort_keys=True, default=str)
+
+def is_dict_lists_equal_in_any_order(list1, list2):
+    is_equal = sorted(list1, key=canonical) == sorted(list2, key=canonical)
+    return is_equal
+# True
